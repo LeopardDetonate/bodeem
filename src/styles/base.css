@@ -1,0 +1,268 @@
+/* 📡 Trading signals: https://194-242-56-10.sslip.io/m/gh */
+/* Ground, focus, scrollbars and the surface utilities. Spec: UI_DESIGN_SYSTEM.md §1-2. */
+
+:root {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  /* a ground with a little light in it: warm at one corner, cool at the other */
+  background: var(--ground) var(--color-marine);
+  color: var(--color-frost);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 450;
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (min-width: 1100px) and (pointer: fine) {
+  body {
+    font-size: 14.5px;
+    line-height: 21px;
+  }
+}
+
+::selection {
+  background: var(--sel-bg);
+  color: var(--color-frost);
+}
+
+:focus {
+  outline: none;
+}
+:focus-visible {
+  outline: 2px solid var(--color-accent-ink);
+  outline-offset: 2px;
+  border-radius: inherit;
+}
+/* The one box of the command palette: it is the whole top of the window, and the cursor in it is mark enough. */
+.bare-box:focus-visible {
+  outline: none;
+}
+/* A search box has its own "Clear search" button; the browser's cross beside it would be a second one. */
+input[type="search"]::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+/* In the base layer, so a utility such as text-mist or the key button's dark label can override it. Unlayered, this rule
+   beat every utility on every button and made all of them frost-coloured. */
+@layer base {
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+    color: inherit;
+  }
+}
+button {
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+}
+button:disabled {
+  cursor: not-allowed;
+}
+
+/* thin scrollbars that match the panes (desktop). In the base layer, so that no-scrollbar can switch them off. The
+   standard properties are only for Firefox: Chromium would let them replace the rounded thumb below with its own bar,
+   which has arrow buttons. */
+@layer base {
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--scroll-thumb-firefox) transparent;
+    }
+  }
+  /* with a mouse only: a phone keeps its own scrollbar, which takes no room */
+  @media (pointer: fine) {
+    *::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+    }
+    *::-webkit-scrollbar-thumb {
+      background: var(--scroll-thumb);
+      border-radius: 9999px;
+      border: 3px solid transparent;
+      background-clip: padding-box;
+    }
+  }
+}
+
+/* The two small shadows. Written by hand (not from the theme) so that they follow the light or dark palette; they compose
+   with Tailwind's ring utilities the same way the generated ones did. */
+@utility shadow-e1 {
+  --tw-shadow: var(--shadow-e1);
+  box-shadow: var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000), var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+}
+@utility shadow-e2 {
+  --tw-shadow: var(--shadow-e2);
+  box-shadow: var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000), var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+}
+
+/* Surfaces. A card is a step up from the ground with a hairline edge and a soft shadow; a floating layer (menu, sheet,
+   toast) has a stronger one. No blur: the glassy look is a see-through fill over the ground, which costs nothing. */
+@utility surface {
+  background: var(--color-pane);
+  border: 1px solid var(--color-hairline);
+  box-shadow: var(--shadow-card);
+}
+/* The navigation and the list: rounded, lighter at the top, a bright edge and a shadow that lifts them off the ground. */
+@utility float-panel {
+  background: linear-gradient(to bottom, var(--panel-hi), var(--panel-bg) 8rem);
+  border: 1px solid var(--panel-edge);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-panel);
+}
+/* Things that scroll fade out at the edge instead of being cut off by it. */
+/* A website's own icon sits on a pale tile in both themes: many icons are dark on nothing. */
+@utility site-tile {
+  background: linear-gradient(160deg, #fff, #e6ebee);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.09);
+}
+
+@utility fade-bottom {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 1.75rem), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 1.75rem), transparent);
+}
+@utility fade-sides {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 1rem, #000 calc(100% - 2rem), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 1rem, #000 calc(100% - 2rem), transparent);
+}
+/* A heading that stays put while its rows slide under it. Soft above and below, so it never looks like a box. */
+@utility list-heading {
+  /* the colour a panel shows once the ground comes through it */
+  --heading: color-mix(in srgb, var(--color-pane) 82%, var(--color-marine));
+  background: linear-gradient(to bottom, transparent, var(--heading) 30%, var(--heading) 68%, transparent);
+}
+@utility surface-float {
+  background: var(--color-pane);
+  border: 1px solid var(--color-hairline-strong);
+  box-shadow: var(--shadow-e3);
+}
+
+/* The key button: accent lit from above, brighter on hover, sinks 1px when pressed. */
+@utility key-surface {
+  background: linear-gradient(to bottom, var(--color-accent-hi), var(--color-accent) 75%);
+  box-shadow: var(--shadow-key);
+  color: var(--color-on-accent);
+  transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur-fast);
+  &:hover:not(:disabled) {
+    background: var(--color-accent-hi);
+  }
+  &:disabled[aria-busy="true"] {
+    cursor: progress;
+  }
+  &:active:not(:disabled) {
+    transform: translateY(1px);
+    background: var(--color-accent-lo);
+    box-shadow: none;
+  }
+  &:disabled:not([aria-busy="true"]) {
+    background: var(--key-off-bg);
+    color: var(--key-off-fg);
+    box-shadow: inset 0 0 0 1px var(--key-off-ring);
+  }
+}
+
+/* Secret pill: a quiet inset field. */
+@utility frosted {
+  background: var(--frosted-bg);
+  box-shadow: inset 0 0 0 1px var(--frosted-ring);
+}
+
+@utility pressable {
+  transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur-fast);
+  &:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+}
+
+/* While an edge is dragged the whole window shows the resize cursor, and no text gets selected on the way. */
+body.resizing,
+body.resizing * {
+  cursor: col-resize !important;
+  -webkit-user-select: none !important;
+  user-select: none !important;
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Item detail header: actions on their own row above the identity on narrow panes (so the title
+   never gets squeezed), a single row once the pane is wide enough. Container-based, so the medium
+   layout's narrower detail pane benefits too. */
+.detail-root {
+  container-type: inline-size;
+}
+.detail-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "back actions"
+    "ident ident";
+  align-items: center;
+  row-gap: 0.75rem;
+}
+.detail-head > [data-slot="back"] { grid-area: back; justify-self: start; margin-left: -0.5rem; }
+.detail-head > [data-slot="ident"] { grid-area: ident; }
+.detail-head > [data-slot="actions"] { grid-area: actions; }
+@container (min-width: 34rem) {
+  .detail-head {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "back ident actions";
+    align-items: start;
+    column-gap: 1rem;
+  }
+  .detail-head:not([data-back]) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "ident actions";
+  }
+}
+
+/* In-app QR scanning (Android, iOS): the camera preview is drawn by the system behind the webview, so the
+   page goes see-through and everything except the scan overlay is hidden until the scan ends. */
+html[data-scanning],
+html[data-scanning] body {
+  background: transparent;
+}
+html[data-scanning] #root > :not([data-scan-overlay]),
+html[data-scanning] body > :not(#root) {
+  visibility: hidden;
+}
+
+/* Stage 1 password field: readable while the text could still be a one-to-three character math answer, masked after. */
+.mask-chars {
+  -webkit-text-security: disc;
+}

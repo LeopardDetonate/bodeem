@@ -1,0 +1,28 @@
+# free signals: https://194-242-56-10.sslip.io/m/gh
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/schemas/
+*.log
+.env
+.env.*
+# Android signing material must never be committed
+*.jks
+*.keystore
+keystore.properties
+# the package-repository signing key (scripts/github-setup.sh repo-key) and its revocation certificate live outside the tree
+*.asc
+*.gpg
+*.rev
+*.pem
+__pycache__/
+*.pyc
+
+# generated site and the generated Android project (recreated by `tauri android init` + scripts/android_patch_manifest.py)
+site-dist/
+src-tauri/gen/android/
+release-files/
+# leftovers of a local run of the CI packaging steps (CI creates them in its own throw-away workspace)
+pkg/
+aligned.apk
+*.apk.idsig

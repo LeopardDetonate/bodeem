@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Hexis
+Comment=Post-quantum password vault with multi-S3 sync
+Exec=hexis
+Icon=hexis
+Terminal=false
+Categories=Utility;Security;
+StartupWMClass=hexis

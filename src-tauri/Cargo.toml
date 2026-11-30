@@ -1,0 +1,131 @@
+# Keep ONE dependency per line and keep the section layout simple:
+# scripts/crypto-harness.py derives a GUI-free test crate from this file by line filtering.
+# Versions were checked against crates.io on 2026-11-23 (see ai-docs/ARCHITECTURE.md §2).
+
+[package]
+name = "hexis"
+version = "1.1.0"
+description = "Post-quantum, zero-knowledge password, TOTP, note and media vault that syncs to one or several S3-compatible buckets"
+homepage = "https://md8-habibullah.github.io/post-quantum-passman-gst/"
+repository = "https://github.com/md8-habibullah/post-quantum-passman-gst"
+license = "MIT"
+edition = "2021"
+rust-version = "1.90"
+publish = false
+
+[lib]
+name = "hexis_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2.7.6", features = [] }
+
+[dependencies]
+tauri = { version = "2.12.7", features = [] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+thiserror = "2.0.21"
+base64 = "0.23.1"
+zeroize = { version = "1.9.2", features = ["derive"] }
+subtle = "2.6.1"
+getrandom = { version = "0.4.3", features = ["sys_rng"] }
+rand_core = "0.10.1"
+argon2 = { version = "0.6.0", default-features = false, features = ["zeroize"] }
+ml-kem = { version = "0.3.4", features = ["zeroize"] }
+x25519-dalek = { version = "3.0.0", features = ["static_secrets", "zeroize"] }
+chacha20poly1305 = { version = "0.11.0", default-features = false, features = ["alloc", "zeroize"] }
+hkdf = "0.13.0"
+hmac = { version = "0.13.0", features = ["zeroize"] }
+sha2 = { version = "0.11.1", features = ["zeroize"] }
+unicode-normalization = "0.1.26"
+totp-rs = { version = "6.0.0", default-features = false, features = ["std", "otpauth", "zeroize"] }
+# Q2 disguise: decode the embedded preset PNGs into window-icon pixels (pure Rust; already in the tree through tauri).
+png = "0.18.1"
+# Phase 2 storage: SQLite compiled in (no system lib). It only ever holds opaque envelopes, so no SQLCipher.
+rusqlite = { version = "0.43.0", default-features = false, features = ["bundled"] }
+# Phase 2b: native open/save dialogs, called from Rust only (the webview never supplies a file path).
+tauri-plugin-dialog = "2.8.4"
+# Phase 4a: S3-compatible backup targets. rusty-s3 is sans-IO (it only builds SigV4-presigned URLs);
+# ureq does the HTTP with rustls + ring + bundled web roots, so no OpenSSL is linked anywhere.
+rusty-s3 = { version = "0.12.0", default-features = false, features = ["rustcrypto", "xml"] }
+ureq = { version = "3.5.2", default-features = false, features = ["rustls"] }
+url = "2.5.9"
+# Phase 4a: open a web link in the system browser, called from Rust only (the webview gets no opener:* permission).
+tauri-plugin-opener = "2.7.3"
+# Phase Q4: the universal importer. Pure Rust only (no system libraries), parsing untrusted files in the core.
+csv = "1.4.0"
+quick-xml = "0.42.0"
+zip = { version = "9.8.2", default-features = false, features = ["deflate-flate2"] }
+flate2 = { version = "1.1.11", default-features = false, features = ["rust_backend"] }
+keepass = "0.18.7"
+# Passkeys (ES256): P-256 keys and ECDSA, pure Rust like the rest of the core. The WebAuthn byte layouts around it (CBOR, authenticator data) are written in src/passkey/.
+p256 = { version = "0.14.0", default-features = false, features = ["ecdsa", "pkcs8", "alloc"] }
+psl = "2.1.263"
+# How easy a saved password is to guess (the password report). Offline; no build script.
+zxcvbn = { version = "3.1.2", default-features = false }
+# Website icons and account pictures: decode untrusted images in the core and write them out again as small PNGs
+# (pure Rust; only the raster formats a favicon comes in, never SVG).
+image = { version = "0.25.10", default-features = false, features = ["png", "ico", "jpeg", "gif", "webp", "bmp"] }
+
+# The clipboard, from the core (`src/clipboard.rs`): 1Password's arboard, text only (no image feature).
+# `wayland-data-control` talks to a Wayland compositor directly; where it cannot, arboard uses X11.
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+arboard = { version = "3.7.0", default-features = false, features = ["wayland-data-control"] }
+
+# No memory dumps on Linux (`src/hardening.rs`): safe system calls, already in the tree through other crates.
+[target.'cfg(target_os = "linux")'.dependencies]
+rustix = { version = "1.1.6", features = ["process"] }
+
+# Phase 4a: QR scanning for TOTP setup exists on phones only; it must never be part of a desktop build.
+[target.'cfg(any(target_os = "android", target_os = "ios"))'.dependencies]
+tauri-plugin-barcode-scanner = "2.5.3"
+# Q1: fingerprint for Stage 1 only (it never touches a vault key); phones only, like the scanner. Latest stable 2.5.0 (3.0.0-alpha.3 is a pre-release and is not used).
+tauri-plugin-biometric = "2.5.0"
+
+# Android only: the passkey provider (src/provider/jni.rs) is called from Kotlin through two JNI functions. The crate has no native part.
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.22.4"
+
+[dev-dependencies]
+tempfile = "3.27.0"
+# Q4 tests write real .kdbx fixtures with the same crate that reads them.
+keepass = { version = "0.18.7", features = ["save_kdbx4"] }
+# `test` enables tauri::test (mock runtime) so the real command argument mapping is tested.
+tauri = { version = "2.12.7", features = ["test"] }
+
+# Optimize only the crypto crates in dev/test builds, so Argon2id (64 MiB) and ML-KEM
+# are not painfully slow without making the whole Tauri tree heavy to compile.
+[profile.dev.package.zxcvbn]
+opt-level = 3
+
+[profile.dev.package.argon2]
+opt-level = 3
+
+[profile.dev.package.blake2]
+opt-level = 3
+
+[profile.dev.package.ml-kem]
+opt-level = 3
+
+[profile.dev.package.module-lattice]
+opt-level = 3
+
+[profile.dev.package.sha3]
+opt-level = 3
+
+[profile.dev.package.sha2]
+opt-level = 3
+
+[profile.dev.package.chacha20]
+opt-level = 3
+
+[profile.dev.package.poly1305]
+opt-level = 3
+
+[profile.dev.package.curve25519-dalek]
+opt-level = 3
+
+[profile.release]
+codegen-units = 1
+lto = true
+strip = true
